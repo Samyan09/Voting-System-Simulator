@@ -1,0 +1,318 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>VoteGraph — Voting System Analysis via Combinatorics</title>
+  <meta name="description" content="Interactive voting system analysis using permutations, graph theory, inclusion-exclusion principle, and fairness evaluation." />
+  <link rel="preconnect" href="https://fonts.googleapis.com" />
+  <link href="https://fonts.googleapis.com/css2?family=Inter:wght@300;400;500;600;700;800&family=JetBrains+Mono:wght@400;600&family=Space+Grotesk:wght@400;500;600;700&display=swap" rel="stylesheet" />
+  <link rel="stylesheet" href="style.css" />
+</head>
+<body>
+  <!-- Navigation -->
+  <nav id="navbar">
+    <div class="nav-inner">
+      <div class="nav-brand">
+        <span class="brand-icon">⬡</span>
+        <span class="brand-text">VoteGraph</span>
+      </div>
+      <ul class="nav-links">
+        <li><a href="#hero" class="nav-link active">Home</a></li>
+        <li><a href="#graph-section" class="nav-link">Graph Model</a></li>
+        <li><a href="#permutations-section" class="nav-link">Permutations</a></li>
+        <li><a href="#inclusion-section" class="nav-link">Inclusion-Exclusion</a></li>
+        <li><a href="#relations-section" class="nav-link">Relations</a></li>
+        <li><a href="#fairness-section" class="nav-link">Fairness</a></li>
+        <li><a href="#simulation-section" class="nav-link">Simulation</a></li>
+      </ul>
+      <button class="menu-toggle" id="menuToggle" aria-label="Toggle menu">☰</button>
+    </div>
+  </nav>
+
+  <!-- Hero -->
+  <section id="hero" class="hero-section">
+    <canvas id="hero-canvas"></canvas>
+    <div class="hero-content">
+      <div class="hero-badge">Discrete Mathematics · Combinatorics</div>
+      <h1 class="hero-title">Voting System<br /><span class="gradient-text">Analysis</span></h1>
+      <p class="hero-subtitle">Explore electoral fairness through the lens of <strong>graph theory</strong>, <strong>permutations</strong>, and the <strong>inclusion-exclusion principle</strong>.</p>
+      <div class="hero-stats">
+        <div class="stat-chip"><span class="stat-num" id="stat-candidates">5</span><span>Candidates</span></div>
+        <div class="stat-chip"><span class="stat-num" id="stat-voters">120</span><span>Voters</span></div>
+        <div class="stat-chip"><span class="stat-num" id="stat-perms">120</span><span>Permutations</span></div>
+        <div class="stat-chip"><span class="stat-num" id="stat-methods">4</span><span>Methods</span></div>
+      </div>
+      <a href="#graph-section" class="cta-btn">Explore Analysis <span>↓</span></a>
+    </div>
+    <div class="hero-visual">
+      <canvas id="mini-graph-canvas" width="420" height="380"></canvas>
+    </div>
+  </section>
+
+  <!-- Setup Panel -->
+  <section class="setup-section">
+    <div class="container">
+      <div class="setup-card">
+        <h2 class="section-title-sm">🎛️ Configure Election Parameters</h2>
+        <div class="setup-grid">
+          <div class="setup-field">
+            <label for="numCandidates">Number of Candidates</label>
+            <div class="range-wrapper">
+              <input type="range" id="numCandidates" min="3" max="6" value="5" />
+              <span class="range-val" id="candidatesVal">5</span>
+            </div>
+          </div>
+          <div class="setup-field">
+            <label for="numVoters">Number of Voters</label>
+            <div class="range-wrapper">
+              <input type="range" id="numVoters" min="20" max="500" step="10" value="120" />
+              <span class="range-val" id="votersVal">120</span>
+            </div>
+          </div>
+          <div class="setup-field">
+            <label for="candidateNames">Candidate Names (comma-separated)</label>
+            <input type="text" id="candidateNames" value="Alice,Bob,Carol,Dave,Eve" class="text-input" />
+          </div>
+          <div class="setup-field center">
+            <button class="primary-btn" id="runAnalysis">▶ Run Analysis</button>
+          </div>
+        </div>
+      </div>
+    </div>
+  </section>
+
+  <!-- Section 1: Graph Model -->
+  <section id="graph-section" class="content-section">
+    <div class="container">
+      <div class="section-header">
+        <div class="section-icon">🔗</div>
+        <div>
+          <h2 class="section-title">Voting as a Directed Graph</h2>
+          <p class="section-desc">Each candidate is a <strong>node</strong>. A directed edge <em>A → B</em> means more voters prefer A over B in a head-to-head matchup. Edge weights represent the <em>margin of victory</em>.</p>
+        </div>
+      </div>
+      <div class="two-col">
+        <div class="panel">
+          <h3 class="panel-title">Preference Graph</h3>
+          <canvas id="graphCanvas" width="500" height="420"></canvas>
+          <div class="legend-row">
+            <span class="legend-item"><span class="dot green"></span> Condorcet Winner</span>
+            <span class="legend-item"><span class="dot red"></span> Condorcet Loser</span>
+            <span class="legend-item"><span class="dot blue"></span> Neutral</span>
+          </div>
+        </div>
+        <div class="panel">
+          <h3 class="panel-title">Head-to-Head Matrix</h3>
+          <div id="h2hMatrixWrapper" class="matrix-wrapper"></div>
+          <div class="math-box" id="graphMathBox">
+            <p class="math-label">Graph Definition</p>
+            <p class="math-formula" id="graphFormula">G = (V, E) where V = {candidates}, E = {(a,b) | voters(a≻b) > n/2}</p>
+          </div>
+        </div>
+      </div>
+    </div>
+  </section>
+
+  <!-- Section 2: Permutations -->
+  <section id="permutations-section" class="content-section alt-bg">
+    <div class="container">
+      <div class="section-header">
+        <div class="section-icon">🔀</div>
+        <div>
+          <h2 class="section-title">Permutations of Voter Preferences</h2>
+          <p class="section-desc">Each voter's ballot is a <strong>permutation</strong> of candidates. With <em>n</em> candidates, there are <em>n!</em> possible orderings. We analyze the distribution and most common preference patterns.</p>
+        </div>
+      </div>
+      <div class="two-col">
+        <div class="panel">
+          <h3 class="panel-title">Top Preference Profiles</h3>
+          <div id="permTable" class="perm-table-wrapper"></div>
+        </div>
+        <div class="panel">
+          <h3 class="panel-title">Preference Frequency Distribution</h3>
+          <canvas id="permChart" width="460" height="300"></canvas>
+          <div class="math-box">
+            <p class="math-label">Permutation Count</p>
+            <p class="math-formula" id="permFormula">P(n, n) = n! = 120 for n=5</p>
+          </div>
+        </div>
+      </div>
+      <div class="insight-row">
+        <div class="insight-card" id="topPerm">
+          <div class="insight-icon">🥇</div>
+          <div class="insight-label">Most Common Ordering</div>
+          <div class="insight-value" id="topPermVal">—</div>
+        </div>
+        <div class="insight-card" id="diversityCard">
+          <div class="insight-icon">📊</div>
+          <div class="insight-label">Preference Diversity</div>
+          <div class="insight-value" id="diversityVal">—</div>
+        </div>
+        <div class="insight-card">
+          <div class="insight-icon">🔢</div>
+          <div class="insight-label">Total Permutations</div>
+          <div class="insight-value" id="totalPermsVal">—</div>
+        </div>
+      </div>
+    </div>
+  </section>
+
+  <!-- Section 3: Inclusion-Exclusion -->
+  <section id="inclusion-section" class="content-section">
+    <div class="container">
+      <div class="section-header">
+        <div class="section-icon">∪</div>
+        <div>
+          <h2 class="section-title">Inclusion-Exclusion Principle</h2>
+          <p class="section-desc">Compute probabilities of <strong>complex voting events</strong> — e.g., voters who prefer A over B <em>and/or</em> C over D — using the inclusion-exclusion formula to avoid double-counting.</p>
+        </div>
+      </div>
+      <div class="two-col">
+        <div class="panel">
+          <h3 class="panel-title">Event Probability Calculator</h3>
+          <div class="ie-controls">
+            <div class="ie-field">
+              <label>Candidate A prefers over B:</label>
+              <div class="ie-selects">
+                <select id="ieA1" class="ie-select"></select>
+                <span>≻</span>
+                <select id="ieB1" class="ie-select"></select>
+              </div>
+            </div>
+            <div class="ie-field">
+              <label>Candidate C prefers over D:</label>
+              <div class="ie-selects">
+                <select id="ieA2" class="ie-select"></select>
+                <span>≻</span>
+                <select id="ieB2" class="ie-select"></select>
+              </div>
+            </div>
+            <button class="secondary-btn" id="calcIE">Calculate</button>
+          </div>
+          <div class="ie-results" id="ieResults">
+            <div class="ie-result-row">
+              <span class="ie-label">P(Event 1) = P(A≻B)</span>
+              <span class="ie-val" id="ieP1">—</span>
+            </div>
+            <div class="ie-result-row">
+              <span class="ie-label">P(Event 2) = P(C≻D)</span>
+              <span class="ie-val" id="ieP2">—</span>
+            </div>
+            <div class="ie-result-row highlight">
+              <span class="ie-label">P(E₁ ∩ E₂)</span>
+              <span class="ie-val" id="iePinter">—</span>
+            </div>
+            <div class="ie-result-row highlight-green">
+              <span class="ie-label">P(E₁ ∪ E₂) = P(E₁)+P(E₂)−P(E₁∩E₂)</span>
+              <span class="ie-val" id="iePunion">—</span>
+            </div>
+          </div>
+        </div>
+        <div class="panel">
+          <h3 class="panel-title">Venn Diagram</h3>
+          <canvas id="vennCanvas" width="460" height="300"></canvas>
+          <div class="math-box">
+            <p class="math-label">Inclusion-Exclusion Formula</p>
+            <p class="math-formula">|A ∪ B| = |A| + |B| − |A ∩ B|</p>
+          </div>
+        </div>
+      </div>
+      <!-- All pairwise probabilities -->
+      <div class="panel mt-20">
+        <h3 class="panel-title">All Pairwise Preference Probabilities</h3>
+        <div id="pairwiseTable" class="pairwise-wrapper"></div>
+      </div>
+    </div>
+  </section>
+
+  <!-- Section 4: Relations -->
+  <section id="relations-section" class="content-section alt-bg">
+    <div class="container">
+      <div class="section-header">
+        <div class="section-icon">↔</div>
+        <div>
+          <h2 class="section-title">Preference Relations</h2>
+          <p class="section-desc">Analyze the <strong>binary preference relation ≻</strong> over the candidate set. Check for <em>reflexivity, symmetry, antisymmetry, transitivity</em>, and whether the relation forms a <em>total order</em>.</p>
+        </div>
+      </div>
+      <div class="two-col">
+        <div class="panel">
+          <h3 class="panel-title">Relation Properties</h3>
+          <div id="relationsGrid" class="relations-grid"></div>
+        </div>
+        <div class="panel">
+          <h3 class="panel-title">Relation Matrix (≻)</h3>
+          <div id="relationMatrixWrapper" class="matrix-wrapper"></div>
+          <div class="math-box">
+            <p class="math-label">Preference Relation</p>
+            <p class="math-formula">a ≻ b iff |{v : a ≻_v b}| > n/2</p>
+          </div>
+        </div>
+      </div>
+      <div class="panel mt-20">
+        <h3 class="panel-title">Cycles & Condorcet Paradox Detection</h3>
+        <div id="cycleReport" class="cycle-report"></div>
+      </div>
+    </div>
+  </section>
+
+  <!-- Section 5: Fairness -->
+  <section id="fairness-section" class="content-section">
+    <div class="container">
+      <div class="section-header">
+        <div class="section-icon">⚖️</div>
+        <div>
+          <h2 class="section-title">Fairness Criteria Evaluation</h2>
+          <p class="section-desc">Evaluate different voting methods against <strong>Arrow's impossibility theorem criteria</strong> and key fairness axioms. See which methods satisfy which conditions.</p>
+        </div>
+      </div>
+      <div class="fairness-grid" id="fairnessGrid"></div>
+      <div class="panel mt-20">
+        <h3 class="panel-title">Voting Method Comparison</h3>
+        <div class="method-comparison" id="methodComparison"></div>
+      </div>
+    </div>
+  </section>
+
+  <!-- Section 6: Simulation -->
+  <section id="simulation-section" class="content-section alt-bg">
+    <div class="container">
+      <div class="section-header">
+        <div class="section-icon">🎲</div>
+        <div>
+          <h2 class="section-title">Election Simulation</h2>
+          <p class="section-desc">Simulate elections using four voting methods: <strong>Plurality, Borda Count, Instant-Runoff (IRV), and Copeland</strong>. Compare results and see how the choice of voting method affects outcomes.</p>
+        </div>
+      </div>
+      <div class="two-col">
+        <div class="panel">
+          <h3 class="panel-title">Results by Method</h3>
+          <div id="simResults" class="sim-results"></div>
+        </div>
+        <div class="panel">
+          <h3 class="panel-title">Score Comparison Chart</h3>
+          <canvas id="simChart" width="460" height="340"></canvas>
+        </div>
+      </div>
+      <div class="panel mt-20">
+        <h3 class="panel-title">Monte Carlo Sensitivity Analysis</h3>
+        <p class="panel-desc">Run 1,000 simulated elections with slight variations. Track how often each candidate wins under each method.</p>
+        <button class="primary-btn" id="runMonteCarlo">🎯 Run Monte Carlo (1,000 trials)</button>
+        <div id="monteCarloResults" class="mc-results"></div>
+        <canvas id="mcChart" width="900" height="260" class="mc-chart"></canvas>
+      </div>
+    </div>
+  </section>
+
+  <!-- Footer -->
+  <footer class="site-footer">
+    <div class="container">
+      <p>VoteGraph · Discrete Mathematics · Combinatorics Analysis</p>
+      <p class="footer-sub">Built with Graph Theory, Permutations & Inclusion-Exclusion Principle</p>
+    </div>
+  </footer>
+
+  <script src="app.js"></script>
+</body>
+</html>
